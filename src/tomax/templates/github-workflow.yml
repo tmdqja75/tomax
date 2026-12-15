@@ -74,6 +74,10 @@ jobs:
           git add README.md assets/tomax/dashboard.svg
           if git status --porcelain | grep -q .; then
             git commit -m "chore: update agent usage dashboard"
+            # Another device may have pushed data/v1/** since checkout. Runs
+            # are serialized, so that push never touches README.md or the
+            # SVG and the rebase can't conflict; its own run re-renders next.
+            git pull --rebase origin ${{ github.ref_name }}
             git push origin HEAD:${{ github.ref_name }}
           else
             echo "tomax: nothing to commit"

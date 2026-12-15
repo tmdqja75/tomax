@@ -82,6 +82,16 @@ def test_workflow_uses_the_pure_svg_scorecard_without_browser_dependencies() -> 
     assert "Playwright" not in text and "pnpm" not in text and "setup-node" not in text
 
 
+def test_workflow_rebases_onto_concurrent_device_pushes_before_pushing() -> None:
+    # Two devices publishing at the same moment move main after this run's
+    # checkout; a bare push is then rejected as non-fast-forward.
+    text = _strip_comments(WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+    rebase = text.index("git pull --rebase origin ${{ github.ref_name }}")
+    assert text.index('git commit -m "chore: update agent usage dashboard"') < rebase
+    assert rebase < text.index("git push origin HEAD:${{ github.ref_name }}")
+
+
 def test_build_generates_an_svg_readme_and_is_idempotent(tmp_path: Path) -> None:
     data_dir = tmp_path / "data" / "v1" / "devices"
     _write_device_record(data_dir, "device-a", date(2026, 7, 10), _valid_payload(device_id="device-a", day=date(2026, 7, 10)))
