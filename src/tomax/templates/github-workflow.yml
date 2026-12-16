@@ -40,6 +40,11 @@ jobs:
     steps:
       - name: Check out profile repository
         uses: actions/checkout@v4
+        with:
+          # The branch head when this (serialized) run starts, not the commit
+          # that triggered it: a queued run must see the dashboard commit the
+          # previous run pushed, or both edit dashboard.svg and conflict.
+          ref: ${{ github.ref_name }}
 
       - name: Check out tomax collector
         uses: actions/checkout@v4
@@ -75,8 +80,9 @@ jobs:
           if git status --porcelain | grep -q .; then
             git commit -m "chore: update agent usage dashboard"
             # Another device may have pushed data/v1/** since checkout. Runs
-            # are serialized, so that push never touches README.md or the
-            # SVG and the rebase can't conflict; its own run re-renders next.
+            # are serialized and check out the branch head, so that push
+            # never touches README.md or the SVG and the rebase can't
+            # conflict; its own run re-renders next.
             git pull --rebase origin ${{ github.ref_name }}
             git push origin HEAD:${{ github.ref_name }}
           else
