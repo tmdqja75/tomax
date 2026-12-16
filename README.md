@@ -219,7 +219,9 @@ data/v1/devices/<opaque-device-id>/<YYYY-MM-DD>.json
 ```
 
 It clones or reuses a local checkout of the profile repository, fetches and
-rebases before pushing, retries bounded non-fast-forward races, and never
+rebases before pushing, retries bounded races with other devices (a
+non-fast-forward rejection, or GitHub's `cannot lock ref` when two devices
+push at the same instant), and never
 force-pushes. Use `--branch` to select a target branch or `--clone-dir` to use
 an explicit local checkout.
 

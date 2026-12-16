@@ -5,7 +5,8 @@ Every publish stages *only* this device's own partition
 never anything outside ``data/v1/devices/`` — so a bug elsewhere in the
 working tree can never leak into a commit here. Every push is preceded by
 a fetch and rebase onto the remote branch, retried a bounded number of
-times on a non-fast-forward rejection (another device published first);
+times on a non-fast-forward or ref-lock rejection (another device
+published first or at the same instant);
 this module never force-pushes under any circumstance.
 
 This module has no opinion on GitHub authentication — see
@@ -20,7 +21,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-_NON_FAST_FORWARD_MARKERS = ("non-fast-forward", "fetch first", "stale info")
+# "cannot lock ref": GitHub's rejection when another device's push to the
+# same branch lands in the same instant — the same race, just caught
+# server-side instead of as a non-fast-forward.
+_NON_FAST_FORWARD_MARKERS = ("non-fast-forward", "fetch first", "stale info", "cannot lock ref")
 
 
 class GitCommandError(RuntimeError):
