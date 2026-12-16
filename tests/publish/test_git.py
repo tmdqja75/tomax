@@ -262,6 +262,50 @@ def test_publish_raises_after_exhausting_retries_on_persistent_conflict(tmp_path
     assert push_attempts == 2
 
 
+def test_publish_retries_when_github_loses_a_ref_lock_race(tmp_path, monkeypatch) -> None:
+    # Two devices pushing in the same instant: GitHub can reject the loser
+    # with "cannot lock ref" instead of "non-fast-forward". Same race, so it
+    # must be retried rather than failing the whole publish.
+    origin = _init_bare_origin(tmp_path)
+    repo_dir = _clone(origin, tmp_path / "clone")
+    _write_device_file(repo_dir, "device-a", "2026-07-10.json")
+
+    import tomax.publish.git as git_module
+
+    real_run = subprocess.run
+
+    class _LockRaceRejection:
+        returncode = 1
+        stderr = (
+            " ! [remote rejected] HEAD -> main (cannot lock ref 'refs/heads/main': "
+            "is at 7430bcc but expected 9429ee3)\n"
+            "error: failed to push some refs"
+        )
+        stdout = ""
+
+    push_attempts = 0
+
+    def _fake_run(args, **kwargs):
+        nonlocal push_attempts
+        if isinstance(args, list) and "push" in args:
+            push_attempts += 1
+            if push_attempts == 1:
+                return _LockRaceRejection()
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(git_module.subprocess, "run", _fake_run)
+
+    result = publish_device_partition(
+        repo_dir,
+        device_id="device-a",
+        branch="main",
+        commit_message="chore: update device-a",
+    )
+
+    assert result.pushed is True
+    assert result.attempts == 2
+
+
 def test_publish_returns_the_actual_pushed_commit_sha_after_a_rebase(tmp_path) -> None:
     origin = _init_bare_origin(tmp_path)
     clone_a = _clone(origin, tmp_path / "clone-a")
