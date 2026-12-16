@@ -92,6 +92,17 @@ def test_workflow_rebases_onto_concurrent_device_pushes_before_pushing() -> None
     assert rebase < text.index("git push origin HEAD:${{ github.ref_name }}")
 
 
+def test_workflow_renders_from_the_branch_head_not_the_triggering_commit() -> None:
+    # A queued run that checks out its triggering SHA misses the dashboard
+    # commit the previous run just pushed, so both edit dashboard.svg and the
+    # rebase conflicts. Checking out the branch head when the run actually
+    # starts leaves only data/v1/** pushes to rebase over.
+    text = _strip_comments(WORKFLOW_PATH.read_text(encoding="utf-8"))
+    profile_checkout = text.split("- name: Check out profile repository")[1].split("- name:")[0]
+
+    assert "ref: ${{ github.ref_name }}" in profile_checkout
+
+
 def test_build_generates_an_svg_readme_and_is_idempotent(tmp_path: Path) -> None:
     data_dir = tmp_path / "data" / "v1" / "devices"
     _write_device_record(data_dir, "device-a", date(2026, 7, 10), _valid_payload(device_id="device-a", day=date(2026, 7, 10)))

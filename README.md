@@ -240,9 +240,10 @@ for you (see `tomax init --help` for the non-interactive flags). The workflow
 validates device/day records and updates the managed README section and
 `assets/tomax/dashboard.svg` only when data beneath `data/v1/**` changes. It
 renders the SVG directly from sanitized aggregates, without a Node or browser
-build. Before pushing its commit it rebases onto any data another device
-pushed in the meantime, so devices publishing at the same moment don't fail
-each other's runs.
+build. Runs are serialized, each one renders from the branch head as it is
+when the run starts (not the commit that triggered it), and it rebases onto
+any data another device pushed in the meantime before pushing, so devices
+publishing at the same moment don't fail each other's runs.
 
 ## Optional daily macOS schedule
 
