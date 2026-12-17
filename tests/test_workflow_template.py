@@ -103,6 +103,16 @@ def test_workflow_renders_from_the_branch_head_not_the_triggering_commit() -> No
     assert "ref: ${{ github.ref_name }}" in profile_checkout
 
 
+def test_workflow_commits_only_when_the_dashboard_itself_changed() -> None:
+    # The collector checkout (.tomax-src/) is always untracked, so a
+    # whole-tree `git status` never looks clean and an unchanged render
+    # fails on `git commit`. Only the staged dashboard files may decide.
+    text = _strip_comments(WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+    assert "if ! git diff --cached --quiet; then" in text
+    assert "git status --porcelain" not in text
+
+
 def test_build_generates_an_svg_readme_and_is_idempotent(tmp_path: Path) -> None:
     data_dir = tmp_path / "data" / "v1" / "devices"
     _write_device_record(data_dir, "device-a", date(2026, 7, 10), _valid_payload(device_id="device-a", day=date(2026, 7, 10)))

@@ -77,7 +77,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add README.md assets/tomax/dashboard.svg
-          if git status --porcelain | grep -q .; then
+          # Only the staged dashboard files decide: .tomax-src/ is always
+          # untracked, so a whole-tree status check is never clean.
+          if ! git diff --cached --quiet; then
             git commit -m "chore: update agent usage dashboard"
             # Another device may have pushed data/v1/** since checkout. Runs
             # are serialized and check out the branch head, so that push
