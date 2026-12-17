@@ -243,7 +243,9 @@ renders the SVG directly from sanitized aggregates, without a Node or browser
 build. Runs are serialized, each one renders from the branch head as it is
 when the run starts (not the commit that triggered it), and it rebases onto
 any data another device pushed in the meantime before pushing, so devices
-publishing at the same moment don't fail each other's runs.
+publishing at the same moment don't fail each other's runs. A run whose render
+matches the committed README and SVG (an earlier run already picked up its
+data) exits cleanly without committing.
 
 ## Optional daily macOS schedule
 
